@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster - Mon Profil</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'index' %}">
+                <i class="fas fa-brain me-2"></i>QuizMaster
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'index' %}"><i class="fas fa-home"></i> Accueil</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'leaderboard' %}"><i class="fas fa-trophy"></i> Classement</a></li>
+                    {% if user.is_authenticated %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'create_quiz' %}"><i class="fas fa-plus-circle"></i> Créer</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'my_quizzes' %}"><i class="fas fa-list"></i> Mes Quiz</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'profile' %}"><i class="fas fa-user"></i> {{ user.username }}</a></li>
+                        <li class="nav-item">
+                            <form method="post" action="{% url 'logout' %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn nav-link" style="background: none; border: none; color: rgba(255,255,255,0.8);">
+                                    <i class="fas fa-sign-out-alt"></i> Déconnexion
+                                </button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}"><i class="fas fa-sign-in-alt"></i> Connexion</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'register' %}"><i class="fas fa-user-plus"></i> Inscription</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                {% if profile.avatar %}
+                    <img src="{{ profile.avatar.url }}" class="rounded-circle mb-3" width="150" height="150">
+                {% else %}
+                    <div class="bg-secondary rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:150px;height:150px;">
+                        <i class="fas fa-user fa-4x text-white"></i>
+                    </div>
+                {% endif %}
+                <h3>{{ user.username }}</h3>
+                <p class="text-muted">{{ user.email }}</p>
+                <div class="mb-2">
+                    <span class="badge bg-primary">Niveau {{ profile.level }}</span>
+                    <span class="badge bg-success">{{ profile.total_points }} points</span>
+                </div>
+                <div class="mt-3">
+                    <h6>Badges obtenus</h6>
+                    <div class="d-flex flex-wrap justify-content-center">
+                        {% for badge in badges %}
+                            <span class="badge bg-warning m-1 p-2">{{ badge }}</span>
+                        {% empty %}
+                            <span class="text-muted">Aucun badge pour le moment</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-edit"></i> Modifier mon profil</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit" class="btn btn-primary">Mettre à jour</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-chart-simple"></i> Mes statistiques</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <h3>{{ stats.total_quizzes_played }}</h3>
+                        <p>Quiz joués</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h3>{{ stats.total_points }}</h3>
+                        <p>Points totaux</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h3>{{ stats.average_score|floatformat:1 }}%</h3>
+                        <p>Moyenne</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h3>{{ profile.quizzes_created }}</h3>
+                        <p>Quiz créés</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-history"></i> Derniers quiz joués</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    {% for session in user_sessions %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{{ session.quiz.title }}</strong><br>
+                                    <small class="text-muted">{{ session.completed_at|date:"d/m/Y H:i" }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-{% if session.percentage >= 80 %}success{% elif session.percentage >= 50 %}warning{% else %}danger{% endif %}">
+                                        {{ session.score }}/{{ session.max_score }}
+                                    </span>
+                                    <span class="ms-2">{{ session.percentage|floatformat:0 }}%</span>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p>Aucun quiz joué. <a href="{% url 'index' %}">Commencez dès maintenant !</a></p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        </div>
+
+    <footer class="bg-dark text-white mt-5 py-4">
+        <div class="container text-center">
+            <p>&copy; 2024 QuizMaster - Tous droits réservés</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

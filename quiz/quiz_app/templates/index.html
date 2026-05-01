@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Accueil{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center py-5 mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 20px;">
+    <h1 class="display-4 text-white">Bienvenue sur QuizMaster</h1>
+    <p class="lead text-white">Testez vos connaissances, créez des quiz et défiez vos amis !</p>
+    {% if not user.is_authenticated %}
+        <a href="{% url 'register' %}" class="btn btn-light btn-lg mt-3">Commencer gratuitement</a>
+    {% endif %}
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <h3><i class="fas fa-fire text-warning"></i> Quiz populaires</h3>
+        <div class="row mt-3">
+            {% for quiz in popular_quizzes %}
+                <div class="col-md-6 mb-3">
+                    <div class="card quiz-card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ quiz.title }}</h5>
+                            <p class="card-text text-muted">{{ quiz.description|truncatewords:20 }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-info">{{ quiz.get_difficulty_display }}</span>
+                                <span><i class="fas fa-users"></i> {{ quiz.plays_count }} parties</span>
+                                <a href="{% url 'quiz_detail' quiz.id %}" class="btn btn-sm btn-primary">Jouer</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p>Aucun quiz disponible pour le moment.</p>
+            {% endfor %}
+        </div>
+        
+        <h3 class="mt-4"><i class="fas fa-clock"></i> Quiz récents</h3>
+        <div class="row mt-3">
+            {% for quiz in recent_quizzes %}
+                <div class="col-md-6 mb-3">
+                    <div class="card quiz-card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ quiz.title }}</h5>
+                            <p class="card-text text-muted">{{ quiz.description|truncatewords:20 }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-secondary">{{ quiz.theme.name }}</span>
+                                <a href="{% url 'quiz_detail' quiz.id %}" class="btn btn-sm btn-outline-primary">Voir</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-tags"></i> Thèmes</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    {% for theme in themes %}
+                        <a href="{% url 'theme_quizzes' theme.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <i class="{{ theme.icon }} me-2"></i> {{ theme.name }}
+                            <span class="badge bg-primary rounded-pill">{{ theme.quiz_count }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Statistiques</h5>
+            </div>
+            <div class="card-body text-center">
+                <h3>{{ total_quizzes|default:"0" }}</h3>
+                <p>Quiz disponibles</p>
+                <hr>
+                <h3>{{ total_players|default:"0" }}</h3>
+                <p>Joueurs inscrits</p>
+                <hr>
+                <h3>{{ total_plays|default:"0" }}</h3>
+                <p>Parties jouées</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
