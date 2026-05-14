@@ -1,135 +1,250 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QuizMaster - Jouer</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'index' %}">
-                <i class="fas fa-brain me-2"></i>QuizMaster
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'index' %}"><i class="fas fa-home"></i> Accueil</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'leaderboard' %}"><i class="fas fa-trophy"></i> Classement</a></li>
-                    {% if user.is_authenticated %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'create_quiz' %}"><i class="fas fa-plus-circle"></i> Créer</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'my_quizzes' %}"><i class="fas fa-list"></i> Mes Quiz</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'profile' %}"><i class="fas fa-user"></i> {{ user.username }}</a></li>
-                        <li class="nav-item">
-                            <form method="post" action="{% url 'logout' %}" style="display: inline;">
-                                {% csrf_token %}
-                                <button type="submit" class="btn nav-link" style="background: none; border: none; color: rgba(255,255,255,0.8);">
-                                    <i class="fas fa-sign-out-alt"></i> Déconnexion
-                                </button>
-                            </form>
-                        </li>
-                    {% else %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}"><i class="fas fa-sign-in-alt"></i> Connexion</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'register' %}"><i class="fas fa-user-plus"></i> Inscription</a></li>
-                    {% endif %}
-                </ul>
+{% extends 'base.html' %}
+{% block title %}Arena | {{ quiz.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .match-viewport {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .match-glass-card {
+        background: rgba(15, 15, 20, 0.6);
+        backdrop-filter: blur(30px);
+        border: 1px solid var(--glass-border);
+        border-radius: 40px;
+        padding: 60px;
+        width: 100%;
+        max-width: 900px;
+        box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+        position: relative;
+    }
+
+    .match-glass-card::before {
+        content: "";
+        position: absolute;
+        top: -1px; left: 100px; right: 100px; height: 1px;
+        background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    }
+
+    .progress-track {
+        height: 8px;
+        background: rgba(255,255,255,0.05);
+        border-radius: 100px;
+        margin-bottom: 50px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: var(--accent-gradient);
+        box-shadow: 0 0 20px var(--primary-glow);
+        width: 0%;
+        transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .question-head {
+        margin-bottom: 50px;
+    }
+
+    .question-text {
+        font-size: 2.2rem;
+        font-weight: 800;
+        line-height: 1.2;
+        color: #fff;
+        margin-bottom: 10px;
+    }
+
+    .option-pill {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 22px 30px;
+        margin-bottom: 18px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .option-pill:hover {
+        background: rgba(255, 255, 255, 0.07);
+        border-color: rgba(255, 255, 255, 0.2);
+        transform: translateX(10px);
+    }
+
+    .option-pill.active {
+        background: rgba(255, 204, 0, 0.1);
+        border-color: var(--primary);
+        box-shadow: 0 0 20px rgba(255, 204, 0, 0.1);
+    }
+
+    .option-pill.active::after {
+        content: "";
+        position: absolute;
+        left: 0; top: 0; width: 4px; height: 100%;
+        background: var(--primary);
+    }
+
+    .option-pill input { display: none; }
+
+    .option-index {
+        width: 35px;
+        height: 35px;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Oxanium', sans-serif;
+        font-weight: 700;
+        margin-right: 20px;
+        color: var(--text-dim);
+    }
+
+    .option-pill.active .option-index {
+        background: var(--primary);
+        color: #000;
+    }
+
+    .timer-display {
+        font-family: 'Oxanium', sans-serif;
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: var(--primary);
+        line-height: 1;
+        margin-bottom: 5px;
+    }
+
+    .btn-next-match {
+        background: var(--accent-gradient);
+        color: #000;
+        font-weight: 800;
+        border: none;
+        padding: 20px 50px;
+        border-radius: 18px;
+        font-size: 1.1rem;
+        box-shadow: 0 10px 30px rgba(255, 204, 0, 0.3);
+    }
+
+    .btn-next-match:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 15px 40px rgba(255, 204, 0, 0.5);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="match-viewport">
+    <div class="match-glass-card" data-aos="zoom-in">
+        <!-- Progress & Header -->
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <div class="timer-display" id="timer">{% if quiz.time_limit %}{{ quiz.time_limit }}{% else %}--{% endif %}</div>
+                <div class="text-dim small fw-bold text-uppercase">Seconds Left</div>
+            </div>
+            <div class="text-end">
+                <div class="h4 fw-black mb-0" id="progress-text">1 / {{ total_questions }}</div>
+                <div class="text-dim small fw-bold text-uppercase">Question</div>
             </div>
         </div>
-    </nav>
 
-    <div class="container mt-4">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
-<div class="card">
-    <div class="card-header bg-primary text-white">
-        <div class="d-flex justify-content-between align-items-center">
-            <h3>{{ quiz.title }}</h3>
-            {% if quiz.time_limit > 0 %}
-                <div id="timer" class="h4 mb-0">
-                    <i class="fas fa-hourglass-half"></i> <span id="time">0:00</span>
-                </div>
-            {% endif %}
+        <div class="progress-track">
+            <div class="progress-fill" id="main-progress" style="width: {% widthratio 1 total_questions 100 %}%"></div>
         </div>
-    </div>
-    <div class="card-body">
+
         <form method="post" id="quizForm">
             {% csrf_token %}
-            {% for question in questions %}
-                <div class="question-card mb-4 p-3 border rounded">
-                    <h5>Question {{ forloop.counter }}: {{ question.text }}</h5>
-                    <p class="text-muted">Points: {{ question.points }} | Type: 
-                        {% if question.question_type == 'qcm' %}QCM
-                        {% elif question.question_type == 'truefalse' %}Vrai/Faux
-                        {% else %}Réponse courte{% endif %}
-                    </p>
-                    <p class="text-warning small mb-2"><i class="fas fa-info-circle"></i> <em>Laisser vide = Question ignorée</em></p>
-                    
-                    <div class="answers">
-                        {% if question.question_type == 'qcm' or question.question_type == 'truefalse' %}
-                            {% for answer in question.answers.all %}
-                                <div class="form-check mb-2">
-                                    <input class="form-check-input" type="radio" 
-                                           name="question_{{ question.id }}" 
-                                           value="{{ answer.id }}" 
-                                           id="q{{ question.id }}_{{ answer.id }}">
-                                    <label class="form-check-label" for="q{{ question.id }}_{{ answer.id }}">
-                                        {{ answer.text }}
-                                    </label>
-                                </div>
-                            {% endfor %}
-                        {% elif question.question_type == 'short' %}
-                            <input type="text" class="form-control" 
-                                   name="question_{{ question.id }}" 
-                                   placeholder="Votre réponse... (Laisser vide pour ignorer)">
-                        {% endif %}
-                    </div>
-                </div>
-            {% endfor %}
             
-            <button type="submit" class="btn btn-success btn-lg w-100">Valider mes réponses</button>
+            {% for question in questions %}
+            <div class="question-segment" id="q-{{ forloop.counter }}" {% if not forloop.first %}style="display:none;"{% endif %}>
+                <div class="question-head">
+                    <div class="question-text">{{ question.text }}</div>
+                    <div class="text-dim fw-medium">Pick the best response from the options below.</div>
+                </div>
+
+                <div class="options-container">
+                    {% if question.question_type == 'qcm' or question.question_type == 'truefalse' %}
+                        {% for answer in question.answers.all %}
+                        <label class="option-pill" onclick="selectOption(this)">
+                            <input type="radio" name="question_{{ question.id }}" value="{{ answer.id }}" required>
+                            <div class="option-index">{{ forloop.counter }}</div>
+                            <div class="fw-bold fs-5">{{ answer.text }}</div>
+                        </label>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-between mt-5 pt-4">
+                    {% if not forloop.first %}
+                    <button type="button" class="btn btn-link text-dim fw-bold text-decoration-none" onclick="goPrev({{ forloop.counter }})">
+                        <i class="fas fa-chevron-left me-2"></i> PREVIOUS
+                    </button>
+                    {% else %}
+                    <div></div>
+                    {% endif %}
+
+                    {% if forloop.last %}
+                    <button type="submit" class="btn-next-match">COMPLETE MATCH</button>
+                    {% else %}
+                    <button type="button" class="btn-next-match" onclick="goNext({{ forloop.counter }})">NEXT QUESTION <i class="fas fa-chevron-right ms-2"></i></button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
         </form>
     </div>
 </div>
-    </div>
+{% endblock %}
 
-    <footer class="bg-dark text-white mt-5 py-4">
-        <div class="container text-center">
-            <p>&copy; 2024 QuizMaster - Tous droits réservés</p>
-        </div>
-    </footer>
+{% block extra_js %}
+<script>
+    let step = 1;
+    const total = {{ total_questions }};
+    const limit = {% if quiz.time_limit %}{{ quiz.time_limit }}{% else %}null{% endif %};
+    
+    function selectOption(el) {
+        const container = el.closest('.options-container');
+        container.querySelectorAll('.option-pill').forEach(p => p.classList.remove('active'));
+        el.classList.add('active');
+    }
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    {% if quiz.time_limit > 0 %}
-    <script>
-        let timeLeft = {{ quiz.time_limit }};
-        const timerDisplay = document.getElementById('time');
-        
-        function updateTimer() {
-            const minutes = Math.floor(timeLeft / 60);
-            const seconds = timeLeft % 60;
-            timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-            
-            if (timeLeft <= 0) {
+    function syncUI() {
+        const p = (step / total) * 100;
+        document.getElementById('main-progress').style.width = p + '%';
+        document.getElementById('progress-text').innerText = `${step} / ${total}`;
+    }
+
+    function goNext(n) {
+        document.getElementById('q-' + n).style.display = 'none';
+        step++;
+        document.getElementById('q-' + step).style.display = 'block';
+        syncUI();
+    }
+
+    function goPrev(n) {
+        document.getElementById('q-' + n).style.display = 'none';
+        step--;
+        document.getElementById('q-' + step).style.display = 'block';
+        syncUI();
+    }
+
+    if (limit) {
+        let t = limit;
+        const el = document.getElementById('timer');
+        const interval = setInterval(() => {
+            t--;
+            el.innerText = t;
+            if (t <= 5) el.style.color = '#ef4444';
+            if (t <= 0) {
+                clearInterval(interval);
                 document.getElementById('quizForm').submit();
             }
-            timeLeft--;
-        }
-        
-        setInterval(updateTimer, 1000);
-        updateTimer();
-    </script>
-    {% endif %}
-</body>
-</html>
+        }, 1000);
+    }
+</script>
+{% endblock %}

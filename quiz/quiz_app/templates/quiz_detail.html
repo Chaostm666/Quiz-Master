@@ -1,100 +1,128 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QuizMaster - {{ quiz.title }}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'index' %}">
-                <i class="fas fa-brain me-2"></i>QuizMaster
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'index' %}"><i class="fas fa-home"></i> Accueil</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'leaderboard' %}"><i class="fas fa-trophy"></i> Classement</a></li>
-                    {% if user.is_authenticated %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'create_quiz' %}"><i class="fas fa-plus-circle"></i> Créer</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'my_quizzes' %}"><i class="fas fa-list"></i> Mes Quiz</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'profile' %}"><i class="fas fa-user"></i> {{ user.username }}</a></li>
-                        <li class="nav-item">
-                            <form method="post" action="{% url 'logout' %}" style="display: inline;">
-                                {% csrf_token %}
-                                <button type="submit" class="btn nav-link" style="background: none; border: none; color: rgba(255,255,255,0.8);">
-                                    <i class="fas fa-sign-out-alt"></i> Déconnexion
-                                </button>
-                            </form>
-                        </li>
-                    {% else %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}"><i class="fas fa-sign-in-alt"></i> Connexion</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'register' %}"><i class="fas fa-user-plus"></i> Inscription</a></li>
-                    {% endif %}
-                </ul>
-            </div>
-        </div>
-    </nav>
+{% extends 'base.html' %}
+{% block title %}Briefing | {{ quiz.title }}{% endblock %}
 
-    <div class="container mt-4">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+{% block extra_css %}
+<style>
+    .briefing-viewport {
+        background: rgba(15, 15, 20, 0.4);
+        backdrop-filter: blur(35px);
+        border: 1px solid var(--glass-border);
+        border-radius: 45px;
+        padding: 80px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 50px 150px rgba(0,0,0,0.6);
+    }
+
+    .briefing-viewport::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; width: 8px; height: 100%;
+        background: var(--accent-gradient);
+    }
+
+    .briefing-hero-icon {
+        width: 160px;
+        height: 160px;
+        background: rgba(255, 204, 0, 0.03);
+        border: 2px dashed var(--primary);
+        border-radius: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--primary);
+        font-size: 5rem;
+        margin-bottom: 40px;
+        box-shadow: 0 0 30px rgba(255, 204, 0, 0.05);
+    }
+
+    .meta-pill-glass {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        padding: 12px 25px;
+        border-radius: 100px;
+        font-weight: 800;
+        font-family: 'Oxanium', sans-serif;
+        font-size: 0.85rem;
+        color: var(--primary);
+        letter-spacing: 1px;
+    }
+
+    .difficulty-indicator-premium {
+        font-family: 'Oxanium', sans-serif;
+        font-weight: 900;
+        letter-spacing: 2px;
+        padding: 10px 24px;
+        border: 2px solid;
+        border-radius: 12px;
+        text-transform: uppercase;
+    }
+
+    .diff-easy { color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05); }
+    .diff-medium { color: var(--primary); border-color: rgba(255, 204, 0, 0.3); background: rgba(255, 204, 0, 0.05); }
+    .diff-hard { color: #ef4444; border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.05); }
+
+    .briefing-stat-box {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 30px;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-lg-11">
+        <div class="briefing-viewport" data-aos="zoom-in">
+            <div class="row g-5 align-items-center">
+                <div class="col-md-8">
+                    <div class="mb-5">
+                        <div class="d-flex align-items-center gap-3 mb-4">
+                            <span class="meta-pill-glass">{{ quiz.theme.name|upper }}</span>
+                            <span class="difficulty-indicator-premium fs-6 diff-{{ quiz.difficulty }}">{{ quiz.get_difficulty_display|upper }}</span>
+                        </div>
+                        <h1 class="display-2 fw-black text-white mb-4 oxanium">{{ quiz.title|upper }}</h1>
+                        <p class="lead fw-medium text-dim mb-0" style="font-size: 1.3rem; line-height: 1.6; opacity: 0.8;">{{ quiz.description|upper }}</p>
+                    </div>
+                    
+                    <div class="row g-4 mb-5">
+                        <div class="col-md-4">
+                            <div class="briefing-stat-box" data-aos="fade-up" data-aos-delay="200">
+                                <div class="text-dim small fw-bold mb-1 oxanium">DATA NODES</div>
+                                <h2 class="fw-black mb-0 text-white oxanium">{{ questions.count }}</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="briefing-stat-box" data-aos="fade-up" data-aos-delay="300">
+                                <div class="text-dim small fw-bold mb-1 oxanium">XP POTENTIAL</div>
+                                <h2 class="fw-black mb-0 text-primary oxanium">{{ total_points }}</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="briefing-stat-box" data-aos="fade-up" data-aos-delay="400">
+                                <div class="text-dim small fw-bold mb-1 oxanium">ENGAGEMENTS</div>
+                                <h2 class="fw-black mb-0 text-white oxanium">{{ quiz.plays_count }}</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-4">
+                        <a href="{% url 'play_quiz' quiz.id %}" class="btn-premium flex-grow-1 text-center text-decoration-none fs-3 py-3">INITIATE MATCH</a>
+                        <a href="{% url 'index' %}" class="btn-outline-premium px-5 py-3 rounded-4 text-decoration-none text-center fs-5">LOBBY</a>
+                    </div>
                 </div>
-            {% endfor %}
-        {% endif %}
-<div class="card">
-    <div class="card-header bg-primary text-white">
-        <h2>{{ quiz.title }}</h2>
+
+                <div class="col-md-4 d-none d-md-block text-center" data-aos="fade-left">
+                    <div class="briefing-hero-icon mx-auto">
+                        <i class="{{ quiz.theme.icon }}"></i>
+                    </div>
+                    <div class="text-primary fw-black oxanium" style="letter-spacing: 5px;">STATION_READY</div>
+                    <div class="text-dim small fw-bold mt-2 opacity-50">SYNC_COMPLETE</div>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="card-body">
-        <p class="lead">{{ quiz.description }}</p>
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <strong><i class="fas fa-tag"></i> Thème:</strong> {{ quiz.theme.name }}
-            </div>
-            <div class="col-md-3">
-                <strong><i class="fas fa-signal"></i> Difficulté:</strong> {{ quiz.get_difficulty_display }}
-            </div>
-            <div class="col-md-3">
-                <strong><i class="fas fa-question-circle"></i> Questions:</strong> {{ questions|length }}
-            </div>
-            <div class="col-md-3">
-                <strong><i class="fas fa-star"></i> Points max:</strong> {{ total_points }}
-            </div>
-        </div>
-        
-        {% if quiz.time_limit > 0 %}
-            <div class="alert alert-warning">
-                <i class="fas fa-hourglass-half"></i> Temps limité: {{ quiz.time_limit }} secondes
-            </div>
-        {% endif %}
-        
-        {% if user_best_score %}
-            <div class="alert alert-info">
-                <i class="fas fa-chart-line"></i> Votre meilleur score: {{ user_best_score.score }}/{{ user_best_score.max_score }} ({{ user_best_score.percentage|floatformat:0 }}%)
-            </div>
-        {% endif %}
-        
-        <a href="{% url 'play_quiz' quiz.id %}" class="btn btn-success btn-lg">Commencer le quiz</a>
-        <a href="{% url 'index' %}" class="btn btn-secondary btn-lg">Retour</a>
-        </div>
-
-    <footer class="bg-dark text-white mt-5 py-4">
-        <div class="container text-center">
-            <p>&copy; 2024 QuizMaster - Tous droits réservés</p>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+</div>
+{% endblock %}

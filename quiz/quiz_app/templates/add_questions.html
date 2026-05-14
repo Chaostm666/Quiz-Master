@@ -1,153 +1,317 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QuizMaster - Ajouter des questions</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'index' %}">
-                <i class="fas fa-brain me-2"></i>QuizMaster
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'index' %}"><i class="fas fa-home"></i> Accueil</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'leaderboard' %}"><i class="fas fa-trophy"></i> Classement</a></li>
-                    {% if user.is_authenticated %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'create_quiz' %}"><i class="fas fa-plus-circle"></i> Créer</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'my_quizzes' %}"><i class="fas fa-list"></i> Mes Quiz</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'profile' %}"><i class="fas fa-user"></i> {{ user.username }}</a></li>
-                        <li class="nav-item">
-                            <form method="post" action="{% url 'logout' %}" style="display: inline;">
-                                {% csrf_token %}
-                                <button type="submit" class="btn nav-link" style="background: none; border: none; color: rgba(255,255,255,0.8);">
-                                    <i class="fas fa-sign-out-alt"></i> Déconnexion
-                                </button>
-                            </form>
-                        </li>
-                    {% else %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}"><i class="fas fa-sign-in-alt"></i> Connexion</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'register' %}"><i class="fas fa-user-plus"></i> Inscription</a></li>
-                    {% endif %}
-                </ul>
-            </div>
-        </div>
-    </nav>
+{% extends 'base.html' %}
+{% block title %}Architect | Level Design{% endblock %}
 
-    <div class="container mt-4">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header bg-success text-white">
-                <h4>Ajouter une question</h4>
-            </div>
-            <div class="card-body">
-                <form method="post" id="questionForm">
-                    {% csrf_token %}
-                    {% for field in form %}
-                        <div class="mb-3">
-                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
-                            {{ field }}
-                        </div>
-                    {% endfor %}
-                    <div id="qcmFields">
-                        <h5>Réponses QCM</h5>
-                        <div class="mb-2">
-                            <label>Réponse 1</label>
-                            <input type="text" name="answer1" class="form-control">
-                        </div>
-                        <div class="mb-2">
-                            <label>Réponse 2</label>
-                            <input type="text" name="answer2" class="form-control">
-                        </div>
-                        <div class="mb-2">
-                            <label>Réponse 3</label>
-                            <input type="text" name="answer3" class="form-control">
-                        </div>
-                        <div class="mb-2">
-                            <label>Réponse 4</label>
-                            <input type="text" name="answer4" class="form-control">
-                        </div>
-                        <div class="mb-2">
-                            <label>Réponse correcte</label>
-                            <select name="correct_answer" class="form-control">
-                                <option value="1">Réponse 1</option>
-                                <option value="2">Réponse 2</option>
-                                <option value="3">Réponse 3</option>
-                                <option value="4">Réponse 4</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div id="shortFields" style="display:none;">
-                        <h5>Réponse correcte</h5>
-                        <input type="text" name="short_correct" class="form-control" placeholder="Entrez la réponse exacte">
-                    </div>
-                    <button type="submit" name="save_and_continue" class="btn btn-primary mt-3">Ajouter et continuer</button>
-                    <button type="submit" class="btn btn-success mt-3">Terminer</button>
-                </form>
-            </div>
+{% block extra_css %}
+<style>
+    .builder-layout {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 30px;
+    }
+    @media (max-width: 992px) { .builder-layout { grid-template-columns: 1fr; } }
+
+    .editor-glass {
+        background: rgba(15, 15, 20, 0.5);
+        backdrop-filter: blur(30px);
+        border: 1px solid var(--glass-border);
+        border-radius: 40px;
+        padding: 50px;
+    }
+
+    .form-label {
+        font-family: 'Oxanium', sans-serif;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: var(--primary);
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        margin-bottom: 12px;
+    }
+
+    /* Enhanced Choice Module */
+    .choice-module {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        padding: 15px 25px;
+        border-radius: 20px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        transition: all 0.3s;
+    }
+
+    .choice-module:focus-within {
+        background: rgba(255, 255, 255, 0.07);
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .choice-module.correct {
+        border-color: var(--primary);
+        background: rgba(255, 204, 0, 0.08);
+        box-shadow: 0 0 20px rgba(255, 204, 0, 0.05);
+    }
+
+    .choice-module .form-check-input {
+        width: 24px;
+        height: 24px;
+        border-color: var(--primary);
+        background-color: transparent;
+        cursor: pointer;
+    }
+
+    .choice-module .form-check-input:checked {
+        background-color: var(--primary);
+        border-color: var(--primary);
+    }
+
+    .choice-module .form-control {
+        background: transparent !important;
+        border: none !important;
+        padding: 0 15px !important;
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .choice-module .form-control:focus {
+        box-shadow: none !important;
+    }
+
+    .vault-sidebar {
+        background: rgba(15, 15, 20, 0.3);
+        backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
+        border-radius: 30px;
+        padding: 30px;
+        height: fit-content;
+        position: sticky;
+        top: 100px;
+    }
+
+    .preview-node {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--glass-border);
+        padding: 18px;
+        border-radius: 16px;
+        margin-bottom: 12px;
+        transition: all 0.3s;
+    }
+    .preview-node:hover {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.2);
+        transform: translateX(10px);
+    }
+    .preview-node.active {
+        border-color: var(--primary);
+        background: rgba(255, 204, 0, 0.05);
+    }
+
+    .btn-action-icon {
+        background: rgba(255, 255, 255, 0.05);
+        width: 35px;
+        height: 35px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-dim);
+        transition: all 0.2s;
+    }
+    .btn-action-icon:hover {
+        background: var(--primary);
+        color: #000;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Premium Stepper -->
+    <div class="d-flex justify-content-center gap-5 mb-5" data-aos="fade-down">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-3 border border-primary text-primary d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-size: 0.7rem;"><i class="fas fa-check"></i></div>
+            <div class="fw-black small oxanium opacity-50">MATCH SETUP</div>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-3 border border-warning bg-warning text-black d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 0.8rem; transform: rotate(45deg); box-shadow: 0 0 15px var(--primary-glow);"><span style="transform: rotate(-45deg);">2</span></div>
+            <div class="fw-black small oxanium">LEVEL DESIGN</div>
         </div>
     </div>
-    
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <h4>Questions existantes ({{ questions|length }})</h4>
-                <p>Total points: {{ total_points }}</p>
+
+    <div class="builder-layout">
+        <!-- Editor -->
+        <div class="editor-glass" data-aos="fade-right">
+            <div class="d-flex justify-content-between align-items-center mb-5">
+                <h2 class="fw-black mb-0 oxanium">{% if edit_mode %}EDIT NODE{% else %}NEW NODE{% endif %}</h2>
+                <div class="badge rounded-pill bg-white bg-opacity-5 text-primary border border-primary border-opacity-20 px-4 py-2 oxanium" style="font-size: 0.75rem;">ENTRY_{{ questions|length|add:1 }}</div>
             </div>
-            <div class="card-body">
-                {% for question in questions %}
-                    <div class="border rounded p-2 mb-2">
-                        <strong>{{ forloop.counter }}. {{ question.text }}</strong>
-                        <span class="badge bg-info">{{ question.get_question_type_display }}</span>
-                        <span class="badge bg-warning">{{ question.points }} pts</span>
-                        <a href="{% url 'delete_question' question.id %}" class="btn btn-sm btn-danger float-end" onclick="return confirm('Supprimer cette question ?')">X</a>
+
+
+            <form method="post" id="questionForm">
+                {% csrf_token %}
+                
+                <div class="mb-4">
+                    <label class="form-label">CHALLENGE STATEMENT</label>
+                    {{ form.text }}
+                </div>
+
+                <div class="row g-4 mb-5">
+                    <div class="col-md-7">
+                        <label class="form-label">INTERACTION TYPE</label>
+                        {{ form.question_type }}
                     </div>
+                    <div class="col-md-5">
+                        <label class="form-label">XP YIELD</label>
+                        {{ form.points }}
+                    </div>
+                </div>
+
+                <!-- Choices -->
+                <div id="qcmSection">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <label class="form-label mb-0">RESPONSE VARIANTS</label>
+                        <span class="text-dim small fw-bold">MARK TRUE OUTCOME</span>
+                    </div>
+                    
+                    <div id="answersContainer">
+                        {% if edit_mode and edit_question.question_type == 'qcm' %}
+                            {% for answer in edit_question.answers.all %}
+                                <div class="choice-module {% if answer.is_correct %}correct{% endif %}">
+                                    <input type="radio" name="correct_answer_index" value="{{ forloop.counter0 }}" {% if answer.is_correct %}checked{% endif %} class="form-check-input me-3">
+                                    <input type="text" name="answer_text[]" class="form-control" value="{{ answer.text }}" required>
+                                    {% if not forloop.first %}
+                                        <button type="button" class="btn text-danger ms-2 remove-btn p-0"><i class="fas fa-times-circle"></i></button>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="choice-module correct">
+                                <input type="radio" name="correct_answer_index" value="0" checked class="form-check-input me-3">
+                                <input type="text" name="answer_text[]" class="form-control" placeholder="True Outcome..." required>
+                            </div>
+                            <div class="choice-module">
+                                <input type="radio" name="correct_answer_index" value="1" class="form-check-input me-3">
+                                <input type="text" name="answer_text[]" class="form-control" placeholder="False Variant..." required>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <button type="button" id="addAnswerBtn" class="btn btn-outline-premium w-100 py-3 mb-5 fw-bold rounded-4 oxanium small">
+                        + ADD VARIANT
+                    </button>
+                </div>
+
+                <div id="tfSection" style="display:none;">
+                    <div class="form-label mb-3">BINARY LOGIC</div>
+                    <div class="row g-3 mb-5">
+                        <div class="col-6">
+                            <input type="radio" class="btn-check" name="tf_correct" id="tf_vrai" value="true" checked>
+                            <label class="btn btn-outline-premium w-100 py-4 fw-black oxanium" for="tf_vrai">TRUE</label>
+                        </div>
+                        <div class="col-6">
+                            <input type="radio" class="btn-check" name="tf_correct" id="tf_faux" value="false">
+                            <label class="btn btn-outline-danger w-100 py-4 fw-black oxanium border-2" for="tf_faux">FALSE</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column gap-3 pt-4 border-top border-white border-opacity-5">
+                    <button type="submit" name="save_and_continue" class="btn-premium w-100 py-3">
+                        {% if edit_mode %}SYNC NODE{% else %}SAVE & ADD NEXT{% endif %}
+                    </button>
+                    
+                    {% if not edit_mode %}
+                    <button type="submit" formnovalidate class="btn-outline-premium py-3 fw-black rounded-4 text-decoration-none text-center">
+                        FINISH LEVEL DESIGN
+                    </button>
+                    {% else %}
+                    <a href="{% url 'add_questions' quiz.id %}" class="btn btn-link text-danger fw-bold text-decoration-none text-center">EXIT ARCHITECT</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="vault-sidebar" data-aos="fade-left">
+            <h5 class="fw-black mb-4 oxanium"><span class="text-primary me-2">/</span>LEVEL MAP</h5>
+            
+            <div class="glass-card p-3 mb-4 border-primary border-opacity-20 border-2">
+                <div class="text-dim x-small fw-bold mb-1 opacity-50">CURRENT MATCH</div>
+                <div class="fw-black text-white text-truncate mb-1">{{ quiz.title|upper }}</div>
+                <div class="d-flex gap-3 mt-2">
+                    <span class="cat-badge-premium px-2" style="background:var(--primary); color:#000; font-weight:800; border-radius:4px;">{{ questions|length }} NODES</span>
+                    <span class="cat-badge-premium px-2" style="background:var(--primary); color:#000; font-weight:800; border-radius:4px;">{{ total_points }} XP</span>
+                </div>
+            </div>
+
+            <div class="pe-2" style="max-height: 480px; overflow-y: auto;">
+                {% for question in questions %}
+                <div class="preview-node {% if edit_mode and question.id == edit_question.id %}active{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-primary fw-black oxanium small">ID_{{ forloop.counter }}</span>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'edit_question' question.id %}" class="btn-action-icon"><i class="fas fa-edit"></i></a>
+                            <a href="{% url 'delete_question' question.id %}" class="btn-action-icon text-danger" onclick="return confirm('DELETE NODE?')"><i class="fas fa-trash-alt"></i></a>
+                        </div>
+                    </div>
+                    <div class="fw-bold text-white small mb-0">{{ question.text|truncatechars:45|upper }}</div>
+                </div>
                 {% empty %}
-                    <p>Aucune question ajoutée pour le moment.</p>
+                <div class="text-center py-5 opacity-25">
+                    <i class="fas fa-th-list fa-3x mb-3"></i>
+                    <p class="fw-bold small oxanium">NO NODES DETECTED</p>
+                </div>
                 {% endfor %}
             </div>
         </div>
     </div>
-</div>    </div>
+</div>
+{% endblock %}
 
-    <footer class="bg-dark text-white mt-5 py-4">
-        <div class="container text-center">
-            <p>&copy; 2024 QuizMaster - Tous droits réservés</p>
-        </div>
-    </footer>
+{% block extra_js %}
+<script>
+    const qcm = document.getElementById('qcmSection');
+    const tf = document.getElementById('tfSection');
+    const typeS = document.getElementById('id_question_type');
+    const cont = document.getElementById('answersContainer');
+    const btn = document.getElementById('addAnswerBtn');
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        function toggleFields() {
-            var type = document.getElementById('id_question_type').value;
-            if (type === 'short') {
-                document.getElementById('qcmFields').style.display = 'none';
-                document.getElementById('shortFields').style.display = 'block';
-            } else {
-                document.getElementById('qcmFields').style.display = 'block';
-                document.getElementById('shortFields').style.display = 'none';
-            }
+    function checkType() {
+        const isQCM = typeS.value === 'qcm';
+        qcm.style.display = isQCM ? 'block' : 'none';
+        tf.style.display = isQCM ? 'none' : 'block';
+        
+        // Toggle required attribute for QCM inputs to prevent browser validation errors when hidden
+        qcm.querySelectorAll('input[type="text"]').forEach(input => {
+            input.required = isQCM;
+        });
+    }
+
+    let count = {{ edit_question.answers.count|default:2 }};
+    btn.addEventListener('click', () => {
+        const d = document.createElement('div');
+        d.className = 'choice-module';
+        d.innerHTML = `
+            <input type="radio" name="correct_answer_index" value="${count}" class="form-check-input me-3">
+            <input type="text" name="answer_text[]" class="form-control" placeholder="New Outcome..." required>
+            <button type="button" class="btn text-danger ms-2 remove-btn p-0"><i class="fas fa-times-circle"></i></button>
+        `;
+        cont.appendChild(d);
+        d.querySelector('.remove-btn').addEventListener('click', () => d.remove());
+        count++;
+    });
+
+    document.querySelectorAll('.remove-btn').forEach(b => {
+        b.addEventListener('click', function() { this.closest('.choice-module').remove(); });
+    });
+
+    document.addEventListener('change', (e) => {
+        if(e.target.name === 'correct_answer_index') {
+            document.querySelectorAll('.choice-module').forEach(r => r.classList.remove('correct'));
+            if(e.target.checked) e.target.closest('.choice-module').classList.add('correct');
         }
-        document.getElementById('id_question_type').addEventListener('change', toggleFields);
-        toggleFields();
-    </script>
-</body>
-</html>
+    });
+
+    typeS.addEventListener('change', checkType);
+    checkType();
+</script>
+{% endblock %}

@@ -9,12 +9,14 @@ from .forms import *
 import random
 
 def index(request):
-    popular_quizzes = Quiz.objects.filter(is_published=True).order_by('-plays_count')[:6]
-    recent_quizzes = Quiz.objects.filter(is_published=True).order_by('-created_at')[:6]
+    current_lang = request.session.get('lang', 'en')
+    
+    popular_quizzes = Quiz.objects.filter(is_published=True, language=current_lang).order_by('-plays_count')[:6]
+    recent_quizzes = Quiz.objects.filter(is_published=True, language=current_lang).order_by('-created_at')[:6]
     themes = Theme.objects.annotate(quiz_count=Count('quizzes'))
-    total_quizzes = Quiz.objects.filter(is_published=True).count()
+    total_quizzes = Quiz.objects.filter(is_published=True, language=current_lang).count()
     total_players = User.objects.count()
-    total_plays = QuizSession.objects.count()
+    total_plays = QuizSession.objects.filter(quiz__language=current_lang).count()
     
     context = {
         'popular_quizzes': popular_quizzes,
@@ -224,9 +226,9 @@ def play_quiz(request, quiz_id):
         profile.update_level()
         
         if score == session.max_score:
-            profile.add_badge(" Perfect Score")
+            profile.add_badge("Perfect Score")
         if profile.quizzes_played == 10:
-            profile.add_badge(" Quiz Enthusiast")
+            profile.add_badge("Quiz Enthusiast")
         profile.save()
         
         quiz.update_stats()
@@ -280,8 +282,9 @@ def my_quizzes(request):
     return render(request, 'my_quizzes.html', context)
 
 def theme_quizzes(request, theme_id):
+    current_lang = request.session.get('lang', 'en')
     theme = get_object_or_404(Theme, id=theme_id)
-    quizzes = Quiz.objects.filter(theme=theme, is_published=True)
+    quizzes = Quiz.objects.filter(theme=theme, is_published=True, language=current_lang)
     
     context = {
         'theme': theme,

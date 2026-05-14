@@ -1,163 +1,288 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QuizMaster - Mon Profil</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'index' %}">
-                <i class="fas fa-brain me-2"></i>QuizMaster
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'index' %}"><i class="fas fa-home"></i> Accueil</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'leaderboard' %}"><i class="fas fa-trophy"></i> Classement</a></li>
-                    {% if user.is_authenticated %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'create_quiz' %}"><i class="fas fa-plus-circle"></i> Créer</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'my_quizzes' %}"><i class="fas fa-list"></i> Mes Quiz</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'profile' %}"><i class="fas fa-user"></i> {{ user.username }}</a></li>
-                        <li class="nav-item">
-                            <form method="post" action="{% url 'logout' %}" style="display: inline;">
-                                {% csrf_token %}
-                                <button type="submit" class="btn nav-link" style="background: none; border: none; color: rgba(255,255,255,0.8);">
-                                    <i class="fas fa-sign-out-alt"></i> Déconnexion
-                                </button>
-                            </form>
-                        </li>
-                    {% else %}
-                        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}"><i class="fas fa-sign-in-alt"></i> Connexion</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{% url 'register' %}"><i class="fas fa-user-plus"></i> Inscription</a></li>
-                    {% endif %}
-                </ul>
-            </div>
-        </div>
-    </nav>
+{% extends 'base.html' %}
+{% block title %}Command Center | {{ user.username }}{% endblock %}
 
-    <div class="container mt-4">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+{% block extra_css %}
+<style>
+    .command-viewport {
+        background: rgba(15, 15, 20, 0.4);
+        backdrop-filter: blur(35px);
+        border: 1px solid var(--glass-border);
+        border-radius: 45px;
+        padding: 60px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .agent-avatar-frame {
+        width: 180px;
+        height: 180px;
+        margin: 0 auto;
+        position: relative;
+        z-index: 5;
+    }
+
+    .avatar-wrapper {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        padding: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .avatar-wrapper img {
+        width: 140px;
+        height: 140px;
+        object-fit: cover;
+        border-radius: 30px;
+        border: 2px solid var(--primary);
+        z-index: 10;
+        position: relative;
+    }
+
+    /* Rotating Tech Ring */
+    .tech-ring {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        border: 2px dashed var(--primary);
+        border-radius: 45px;
+        animation: spin-cw 20s linear infinite;
+        opacity: 0.3;
+    }
+
+    .tech-ring-inner {
+        position: absolute;
+        top: 10px; left: 10px; width: calc(100% - 20px); height: calc(100% - 20px);
+        border: 1px solid var(--primary);
+        border-radius: 35px;
+        animation: spin-ccw 10s linear infinite;
+        opacity: 0.2;
+    }
+
+    /* Scanner Brackets */
+    .bracket {
+        position: absolute;
+        width: 20px; height: 20px;
+        border: 4px solid var(--primary);
+        z-index: 15;
+        animation: pulse-glow 2s ease-in-out infinite;
+    }
+    .tl { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 15px 0 0 0; }
+    .tr { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 15px 0 0; }
+    .bl { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 15px; }
+    .br { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 15px 0; }
+
+    @keyframes spin-cw { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spin-ccw { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes pulse-glow { 0%, 100% { opacity: 0.5; filter: blur(0px); } 50% { opacity: 1; filter: blur(2px); } }
+
+    .stat-module-glass {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 30px;
+        text-align: center;
+        transition: all 0.3s;
+    }
+
+    .stat-module-glass:hover {
+        background: rgba(255, 204, 0, 0.05);
+        border-color: var(--primary);
+        transform: translateY(-5px);
+    }
+
+    .profile-form-glass input, .profile-form-glass textarea {
+        background: rgba(255, 255, 255, 0.03) !important;
+        border: 1px solid var(--glass-border) !important;
+        color: #fff !important;
+        padding: 12px 18px !important;
+        border-radius: 12px !important;
+        width: 100%;
+        margin-bottom: 15px;
+    }
+
+    .achievement-pill {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        padding: 12px 20px;
+        border-radius: 100px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 12px;
+    }
+
+    /* Cropper Modal Styles */
+    .cropper-modal-content {
+        background: #0d0d12 !important;
+        border: 1px solid var(--primary) !important;
+        border-radius: 30px !important;
+        color: #fff;
+    }
+    .img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-5 py-4">
+    <!-- Agent Intel -->
+    <div class="col-lg-4" data-aos="fade-right">
+        <div class="command-viewport text-center">
+            <div class="agent-avatar-frame mb-4">
+                <div class="bracket tl"></div><div class="bracket tr"></div>
+                <div class="bracket bl"></div><div class="bracket br"></div>
+                <div class="tech-ring"></div>
+                <div class="tech-ring-inner"></div>
+                <div class="avatar-wrapper">
+                    <img src="{% if viewed_user.profile.avatar %}{{ viewed_user.profile.avatar.url }}{% else %}https://ui-avatars.com/api/?name={{ viewed_user.username }}&background=ffcc00&color=000&size=256{% endif %}" alt="Agent">
                 </div>
-            {% endfor %}
-        {% endif %}
-<div class="row">
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                {% if profile.avatar %}
-                    <img src="{{ profile.avatar.url }}" class="rounded-circle mb-3" width="150" height="150">
-                {% else %}
-                    <div class="bg-secondary rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:150px;height:150px;">
-                        <i class="fas fa-user fa-4x text-white"></i>
+            </div>
+            <h2 class="fw-black text-white oxanium mb-1">{{ viewed_user.username|upper }}</h2>
+            <div class="text-primary fw-bold small oxanium mb-4" style="letter-spacing: 3px;">RANK: ELITE_OPERATIVE</div>
+            
+            <div class="row g-3">
+                <div class="col-6">
+                    <div class="stat-module-glass">
+                        <div class="text-dim x-small fw-bold mb-1 oxanium">XP</div>
+                        <h3 class="fw-black text-white mb-0 oxanium">{{ total_score }}</h3>
                     </div>
-                {% endif %}
-                <h3>{{ user.username }}</h3>
-                <p class="text-muted">{{ user.email }}</p>
-                <div class="mb-2">
-                    <span class="badge bg-primary">Niveau {{ profile.level }}</span>
-                    <span class="badge bg-success">{{ profile.total_points }} points</span>
                 </div>
-                <div class="mt-3">
-                    <h6>Badges obtenus</h6>
-                    <div class="d-flex flex-wrap justify-content-center">
-                        {% for badge in badges %}
-                            <span class="badge bg-warning m-1 p-2">{{ badge }}</span>
-                        {% empty %}
-                            <span class="text-muted">Aucun badge pour le moment</span>
-                        {% endfor %}
+                <div class="col-6">
+                    <div class="stat-module-glass">
+                        <div class="text-dim x-small fw-bold mb-1 oxanium">PLAYS</div>
+                        <h3 class="fw-black text-white mb-0 oxanium">{{ total_plays }}</h3>
                     </div>
                 </div>
+            </div>
+
+            {% if is_owner %}
+            <div class="mt-5 pt-4 border-top border-white border-opacity-5">
+                <button class="btn-outline-premium w-100 py-3 rounded-4" onclick="document.getElementById('editProfile').scrollIntoView({behavior: 'smooth'})">EDIT IDENTITY</button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Achievements & Logs -->
+    <div class="col-lg-8" data-aos="fade-left">
+        <div class="command-viewport h-100">
+            <h3 class="fw-black mb-5 oxanium"><span class="text-primary me-2">/</span>ACHIEVEMENT_LOGS</h3>
+            
+            <div class="pe-2" style="max-height: 500px; overflow-y: auto;">
+                {% for session in played_sessions %}
+                <div class="achievement-pill">
+                    <div class="rounded-circle bg-primary text-black d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; min-width: 40px;">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold text-white small">{{ session.quiz.title|upper }} COMPLETED</div>
+                        <div class="text-dim x-small fw-bold oxanium">SCORE: {{ session.percentage|floatformat:0 }}% // {{ session.score }} XP</div>
+                    </div>
+                    <div class="text-dim x-small fw-bold oxanium">{{ session.completed_at|date:"d.M.Y" }}</div>
+                </div>
+                {% empty %}
+                <div class="text-center py-5 opacity-25">
+                    <i class="fas fa-shield-blank fa-4x mb-3"></i>
+                    <p class="fw-bold oxanium">NO MISSION RECORDS DETECTED</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if is_owner %}
+            <!-- Identity Edit Section -->
+            <div id="editProfile" class="mt-5 pt-5 border-top border-white border-opacity-5">
+                <h3 class="fw-black mb-4 oxanium"><span class="text-primary me-2">/</span>IDENTITY_UPDATE</h3>
+                <form method="post" enctype="multipart/form-data" class="profile-form-glass" id="profileForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="text-primary fw-bold x-small oxanium mb-2">BIO_DATA</label>
+                            {{ profile_form.bio }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-primary fw-bold x-small oxanium mb-2">AVATAR_UPLINK</label>
+                            <input type="file" id="avatarInput" accept="image/*" class="form-control">
+                            <input type="hidden" name="cropped_image" id="croppedImage">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-premium px-5 py-3 mt-3">SYNC IDENTITY</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Cropper Modal -->
+<div class="modal fade" id="cropperModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content cropper-modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title oxanium fw-black">CALIBRATE AVATAR</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="img-container">
+                    <img id="cropperImage" src="" style="max-width: 100%;">
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-dark px-4" data-bs-dismiss="modal">CANCEL</button>
+                <button type="button" class="btn-premium" id="cropConfirm">CONFIRM CROP</button>
             </div>
         </div>
     </div>
-    
-    <div class="col-md-8">
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5><i class="fas fa-edit"></i> Modifier mon profil</h5>
-            </div>
-            <div class="card-body">
-                <form method="post" enctype="multipart/form-data">
-                    {% csrf_token %}
-                    {{ form.as_p }}
-                    <button type="submit" class="btn btn-primary">Mettre à jour</button>
-                </form>
-            </div>
-        </div>
-        
-        <div class="card mb-4">
-            <div class="card-header bg-info text-white">
-                <h5><i class="fas fa-chart-simple"></i> Mes statistiques</h5>
-            </div>
-            <div class="card-body">
-                <div class="row text-center">
-                    <div class="col-md-3">
-                        <h3>{{ stats.total_quizzes_played }}</h3>
-                        <p>Quiz joués</p>
-                    </div>
-                    <div class="col-md-3">
-                        <h3>{{ stats.total_points }}</h3>
-                        <p>Points totaux</p>
-                    </div>
-                    <div class="col-md-3">
-                        <h3>{{ stats.average_score|floatformat:1 }}%</h3>
-                        <p>Moyenne</p>
-                    </div>
-                    <div class="col-md-3">
-                        <h3>{{ profile.quizzes_created }}</h3>
-                        <p>Quiz créés</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="card">
-            <div class="card-header">
-                <h5><i class="fas fa-history"></i> Derniers quiz joués</h5>
-            </div>
-            <div class="card-body">
-                <div class="list-group">
-                    {% for session in user_sessions %}
-                        <div class="list-group-item">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong>{{ session.quiz.title }}</strong><br>
-                                    <small class="text-muted">{{ session.completed_at|date:"d/m/Y H:i" }}</small>
-                                </div>
-                                <div class="text-end">
-                                    <span class="badge bg-{% if session.percentage >= 80 %}success{% elif session.percentage >= 50 %}warning{% else %}danger{% endif %}">
-                                        {{ session.score }}/{{ session.max_score }}
-                                    </span>
-                                    <span class="ms-2">{{ session.percentage|floatformat:0 }}%</span>
-                                </div>
-                            </div>
-                        </div>
-                    {% empty %}
-                        <p>Aucun quiz joué. <a href="{% url 'index' %}">Commencez dès maintenant !</a></p>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-        </div>
+</div>
+{% endblock %}
 
-    <footer class="bg-dark text-white mt-5 py-4">
-        <div class="container text-center">
-            <p>&copy; 2024 QuizMaster - Tous droits réservés</p>
-        </div>
-    </footer>
+{% block extra_js %}
+<script>
+    let cropper;
+    const avatarInput = document.getElementById('avatarInput');
+    const cropperImage = document.getElementById('cropperImage');
+    const cropperModal = new bootstrap.Modal(document.getElementById('cropperModal'));
+    const croppedImageInput = document.getElementById('croppedImage');
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+    avatarInput.addEventListener('change', (e) => {
+        const files = e.target.files;
+        if (files && files.length > 0) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                cropperImage.src = event.target.result;
+                cropperModal.show();
+            };
+            reader.readAsDataURL(files[0]);
+        }
+    });
+
+    document.getElementById('cropperModal').addEventListener('shown.bs.modal', () => {
+        cropper = new Cropper(cropperImage, {
+            aspectRatio: 1,
+            viewMode: 2,
+            autoCropArea: 1,
+        });
+    });
+
+    document.getElementById('cropperModal').addEventListener('hidden.bs.modal', () => {
+        if (cropper) {
+            cropper.destroy();
+            cropper = null;
+        }
+    });
+
+    document.getElementById('cropConfirm').addEventListener('click', () => {
+        const canvas = cropper.getCroppedCanvas({
+            width: 512,
+            height: 512,
+        });
+        croppedImageInput.value = canvas.toDataURL('image/jpeg', 0.9);
+        cropperModal.hide();
+        // Optional: show a small preview if needed
+        alert('AVATAR CALIBRATED. READY FOR SYNC.');
+    });
+</script>
+{% endblock %}
